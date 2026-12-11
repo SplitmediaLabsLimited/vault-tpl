@@ -36,16 +36,26 @@ GCLOUD_CREDENTIALS: |-
   }
 ```
 
+Without `--write`, the output goes to stdout. With `--write` and no `--output`, it goes to `<name>-output.<ext>` in the current directory.
+
+YAML files (`.yaml`, `.yml`) are parsed, and references are replaced anywhere in the document: top-level values, nested maps, lists, and inside longer strings. A value that is only a reference takes the secret's own type. Any other file is treated as text and each reference is replaced where it stands.
+
+vault-tpl fails instead of rendering empty values when Vault's address answers with something other than a Vault response, such as an auth proxy's login page. Redirects are followed only within `VAULT_ADDR`'s origin, so credentials are never sent to another host. A field missing from a secret renders as an empty value with a warning on stderr.
+
 ## Requirements
 
+- Node 18+
 - A reachable [Vault](https://www.vaultproject.io) installation, stored as `VAULT_ADDR` in your environment
-- A valid [Vault](https://www.vaultproject.io) token, stored as `VAULT_TOKEN`
-- Node 10+
+- A valid [Vault](https://www.vaultproject.io) token, from the first of:
+  - `VAULT_TOKEN`
+  - the file named by `VAULT_TOKEN_PATH`
+  - `~/.vault-token`
+- If Vault is behind Cloudflare Access: `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` for a service token
 
 ## Getting Started
 
-```js
-yarn global add vault-tpl
+```sh
+npm install -g @splitmedialabs/vault-tpl
 vault-tpl --help
 ```
 

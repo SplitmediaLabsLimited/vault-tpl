@@ -1,6 +1,6 @@
 {
-  "name": "vault-tpl",
-  "version": "1.0.0",
+  "name": "@splitmedialabs/vault-tpl",
+  "version": "1.4.0",
   "main": "index.js",
   "description": "Simple CLI app that reads a file, finds secrets and replace them.",
   "license": "MIT",
@@ -8,32 +8,39 @@
     "vault-tpl": "bin/vault-tpl"
   },
   "scripts": {
-    "test": "jest"
+    "test": "jest",
+    "lint": "eslint .",
+    "format": "prettier --write ."
   },
   "files": [
     "bin",
     "default",
+    "!default/*.test.js",
+    "!default/__snapshots__",
     "index.js",
     "LICENSE",
     "readme.md",
     "utils"
   ],
   "devDependencies": {
-    "eslint": "^8.8.0",
-    "eslint-config-prettier": "^8.3.0",
-    "eslint-plugin-jest": "^26.0.0",
-    "eslint-plugin-prettier": "^4.0.0",
-    "prettier": "^2.5.1"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jest": "^29.17.5",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.0",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.2"
   },
   "dependencies": {
     "ansi-regex": "5",
-    "axios": "0.25",
+    "axios": "^1.22.0",
     "bluebird": "^3.7.2",
     "colorette": "^1.4.0",
     "commander": "^9.0.0",
     "dotenv": "^8.6.0",
-    "js-yaml": "^3.14.1",
-    "lodash": "^4.17.21"
+    "js-yaml": "^3.15.3",
+    "lodash": "^4.18.1"
   },
   "prettier": {
     "printWidth": 120,
@@ -42,7 +49,11 @@
     "trailingComma": "es5"
   },
   "volta": {
-    "node": "14.21.3",
-    "yarn": "1.22.19"
+    "node": "26.15.0",
+    "yarn": "1.22.22"
+  },
+  "resolutions": {
+    "glob": "^14.0.9",
+    "**/test-exclude/minimatch": "^11.0.12"
   }
 }

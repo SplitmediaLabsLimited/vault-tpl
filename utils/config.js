@@ -1,5 +1,6 @@
 require('dotenv').config({ silent: true });
 const { readFileSync } = require('fs');
+const { homedir } = require('os');
 const { resolve } = require('path');
 
 function getToken() {
@@ -11,14 +12,24 @@ function getToken() {
     return readFileSync(process.env.VAULT_TOKEN_PATH, 'utf8').trim();
   }
 
-  const defaultPath = resolve(process.env.HOME, '.vault-token');
+  try {
+    return readFileSync(resolve(homedir(), '.vault-token'), 'utf8').trim();
+  } catch (err) {
+    // No token file is the same as no token; validate() explains what to set
+    if (err.code === 'ENOENT') {
+      return undefined;
+    }
 
-  return readFileSync(defaultPath, 'utf8').trim();
+    throw err;
+  }
 }
 
 const config = {
-  VAULT_ADDR: process.env.VAULT_ADDR,
+  // Without the trailing slash, so `${VAULT_ADDR}/v1/` has no empty path segment
+  VAULT_ADDR: process.env.VAULT_ADDR && process.env.VAULT_ADDR.replace(/\/+$/, ''),
   VAULT_TOKEN: getToken(),
+  'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
+  'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
 };
 
 module.exports = config;

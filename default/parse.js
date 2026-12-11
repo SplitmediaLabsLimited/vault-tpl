@@ -1,5 +1,5 @@
 module.exports = function parse(content) {
-  const regex = /\(\(\s*vault "(.+):([*.\w]+)@?(\d+)?"\s*\)\)/gm;
+  const regex = /\(\(\s*vault "([^"]+):([*.\w]+)@?(\d+)?"\s*\)\)/gm;
   let m;
   const output = [];
 
@@ -13,7 +13,6 @@ module.exports = function parse(content) {
     const id = `${secret}:${field}@${version}`;
     output.push({ id, secret, field, version });
   }
-
   const uniqBy = require('lodash/uniqBy');
 
   return uniqBy(output, 'id');

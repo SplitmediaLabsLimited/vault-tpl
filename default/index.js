@@ -1,5 +1,5 @@
 const path = require('path');
-const fs = require('fs');
+const fs = require('fs/promises');
 const YAML = require('js-yaml');
 
 function getOutput({ name, ext }, output) {
@@ -10,17 +10,13 @@ function getOutput({ name, ext }, output) {
   return `${name}-output${ext}`;
 }
 
-async function readFile(file) {
-  return fs.readFileSync(file, 'utf8');
-}
-
 async function writeOutput(filename, data, { write }) {
   if (!write) {
     console.log(data);
     return;
   }
 
-  fs.writeFileSync(filename, data);
+  await fs.writeFile(filename, data);
 }
 
 async function writeOutputYaml(filename, data, { write }) {
@@ -33,10 +29,10 @@ async function writeOutputYaml(filename, data, { write }) {
     return;
   }
 
-  fs.writeFileSync(filename, output);
+  await fs.writeFile(filename, output);
 }
 
-module.exports = async function(file, options) {
+module.exports = async function (file, options) {
   await require('../utils/validate')();
 
   const parse = require('./parse');
@@ -48,13 +44,20 @@ module.exports = async function(file, options) {
 
   const { name, ext } = path.parse(file);
   const outputFilename = getOutput({ name, ext }, options.output);
-  const raw = await readFile(file);
+  const raw = await fs.readFile(file, 'utf8');
   const matches = parse(raw);
   const secrets = await fetchSecrets(matches);
 
-  const output = replaceSecrets(raw, secrets);
-
-  await writeOutput(outputFilename, output, {
-    write,
-  });
+  if (/\.ya?ml$/.test(file)) {
+    const yamlObj = YAML.load(raw);
+    const output = replaceSecretsYaml(yamlObj, secrets);
+    await writeOutputYaml(outputFilename, output, {
+      write,
+    });
+  } else {
+    const output = replaceSecrets(raw, secrets);
+    await writeOutput(outputFilename, output, {
+      write,
+    });
+  }
 };
