@@ -1,6 +1,6 @@
 {
   "name": "@splitmedialabs/vault-tpl",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "main": "index.js",
   "description": "Simple CLI app that reads a file, finds secrets and replace them.",
   "license": "MIT",
@@ -15,6 +15,8 @@
   "files": [
     "bin",
     "default",
+    "!default/*.test.js",
+    "!default/__snapshots__",
     "index.js",
     "LICENSE",
     "readme.md",
