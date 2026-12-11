@@ -44,6 +44,6 @@ async function fetchSecret(match) {
 
 module.exports.fetchSecret = fetchSecret;
 
-module.exports.fetchSecrets = function(matches = []) {
+module.exports.fetchSecrets = function (matches = []) {
   return Promise.map(matches, fetchSecret);
 };
