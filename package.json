@@ -42,7 +42,7 @@
     "trailingComma": "es5"
   },
   "volta": {
-    "node": "18.20.8",
-    "yarn": "1.22.19"
+    "node": "26.15.0",
+    "yarn": "1.22.22"
   }
 }
