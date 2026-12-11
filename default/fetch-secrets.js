@@ -31,14 +31,14 @@ async function fetchSecret(match) {
     const statusCode = get(err, 'response.status');
 
     if (statusCode === 404) {
-      throw new Error(`Secret not found: ${id}`);
+      throw new Error(`Secret not found: ${id}`, { cause: err });
     }
 
     if (statusCode === 403) {
-      throw new Error(`Permission denied (usually an invalid token)`);
+      throw new Error(`Permission denied (usually an invalid token)`, { cause: err });
     }
 
-    throw err;
+    throw new Error(`Could not read ${id} from Vault: ${err.message}`, { cause: err });
   }
 }
 
