@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "ansi-regex": "5",
-    "axios": "^1.5.0",
+    "axios": "^1.22.0",
     "bluebird": "^3.7.2",
     "colorette": "^1.4.0",
     "commander": "^9.0.0",
