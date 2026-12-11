@@ -13,6 +13,8 @@ const CREDENTIALS = {
 };
 
 let server;
+let login;
+let loginRequests;
 let workDir;
 
 function run(vaultAddr, { file = 'secrets.yaml', env = CREDENTIALS } = {}) {
@@ -40,18 +42,50 @@ beforeAll(async () => {
   workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-tpl-cli-'));
   fs.writeFileSync(path.join(workDir, 'secrets.yaml'), 'KEY: (( vault "app/db:PASSWORD@1" ))\n');
   fs.writeFileSync(path.join(workDir, 'secrets.env'), 'KEY=(( vault "app/db:PASSWORD@1" ))\nOTHER=plain\n');
+  fs.writeFileSync(path.join(workDir, 'typo.yaml'), 'KEY: (( vault "app/db:PASWORD@1" ))\n');
+
+  // Stands in for a login page on another origin, such as Cloudflare Access
+  login = http.createServer((req, res) => {
+    loginRequests.push(req.headers);
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end('<html><body>Sign in</body></html>');
+  });
+  await new Promise((resolve) => login.listen(0, '127.0.0.1', resolve));
 
   server = http.createServer((req, res) => {
+    const [prefix, rest] = req.url.split('/v1/');
+
+    // Vault redirecting to its own address, as during a rollover
+    if (prefix === '/redirect-same-origin') {
+      res.writeHead(307, { location: `/v1/${rest}` });
+      return res.end();
+    }
+
+    if (prefix === '/redirect-other-origin') {
+      res.writeHead(302, { location: `http://127.0.0.1:${login.address().port}/cdn-cgi/access/login?kid=x` });
+      return res.end();
+    }
+
+    if (prefix === '/html') {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return res.end('<html><body>Sign in</body></html>');
+    }
+
     // An optional /<status> prefix before /v1/ picks the response; any other path is a 404
-    const status = { '': 200, '/500': 500, '/404': 404, '/403': 403 }[req.url.split('/v1/')[0]] || 404;
+    const status = { '': 200, '/500': 500, '/404': 404, '/403': 403 }[prefix] || 404;
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(status === 200 ? { data: { data: { PASSWORD: 'hunter2' } } } : { errors: [] }));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 });
 
+beforeEach(() => {
+  loginRequests = [];
+});
+
 afterAll(async () => {
   await new Promise((resolve) => server.close(resolve));
+  await new Promise((resolve) => login.close(resolve));
   fs.rmSync(workDir, { recursive: true, force: true });
 });
 
@@ -98,6 +132,41 @@ test.each([
   expect(result.code).toBe(1);
   expect(result.stderr).toContain(message);
   expectNoCredentials(result.stdout + result.stderr);
+});
+
+test('follows a redirect to the same origin', async () => {
+  const result = await run(vaultAddr('/redirect-same-origin'));
+
+  expect(result.code).toBe(0);
+  expect(result.stdout).toBe('KEY: hunter2\n\n');
+});
+
+test('refuses a redirect to another origin and names it', async () => {
+  const result = await run(vaultAddr('/redirect-other-origin'));
+
+  expect(result.code).toBe(1);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain(`redirected to http://127.0.0.1:${login.address().port}`);
+  expect(result.stderr).toContain('CF_ACCESS_CLIENT_ID');
+  expect(loginRequests).toEqual([]);
+  expectNoCredentials(result.stdout + result.stderr);
+});
+
+test('fails on a response that is not from Vault', async () => {
+  const result = await run(vaultAddr('/html'));
+
+  expect(result.code).toBe(1);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('Unexpected response from Vault for app/db:PASSWORD@1 (HTTP 200, text/html)');
+  expect(result.stderr).not.toContain('Sign in');
+});
+
+test('warns about a field the secret does not have', async () => {
+  const result = await run(vaultAddr(), { file: 'typo.yaml' });
+
+  expect(result.code).toBe(0);
+  expect(result.stdout).toBe("KEY: ''\n\n");
+  expect(result.stderr).toContain('WARNING: app/db@1 has no field PASWORD; rendering an empty value');
 });
 
 test('reports a connection failure without printing credentials', async () => {

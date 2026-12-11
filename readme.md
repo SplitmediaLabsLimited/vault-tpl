@@ -40,6 +40,8 @@ Without `--write`, the output goes to stdout. With `--write` and no `--output`, 
 
 YAML files (`.yaml`, `.yml`) are parsed, and references are replaced anywhere in the document: top-level values, nested maps, lists, and inside longer strings. A value that is only a reference takes the secret's own type. Any other file is treated as text and each reference is replaced where it stands.
 
+vault-tpl fails instead of rendering empty values when Vault's address answers with something other than a Vault response, such as an auth proxy's login page. Redirects are followed only within `VAULT_ADDR`'s origin, so credentials are never sent to another host. A field missing from a secret renders as an empty value with a warning on stderr.
+
 ## Requirements
 
 - Node 18+

@@ -8,6 +8,13 @@ module.exports = async function validate() {
     process.exit(1);
   }
 
+  try {
+    new URL(config.VAULT_ADDR);
+  } catch {
+    console.error(`${red(`ERROR:`)} ${yellow(`VAULT_ADDR`)} is not a URL, e.g. https://vault.example.com`);
+    process.exit(1);
+  }
+
   if (!config.VAULT_TOKEN) {
     console.error(`${red(`ERROR:`)} ${yellow(`VAULT_TOKEN`)} is not set in the environment.`);
     console.error(`You can either:`);
