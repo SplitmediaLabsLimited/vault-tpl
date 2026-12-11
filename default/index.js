@@ -44,7 +44,7 @@ module.exports = async function (file, options) {
 
   const { name, ext } = path.parse(file);
   const outputFilename = getOutput({ name, ext }, options.output);
-  const raw = await fs.readFile(file);
+  const raw = await fs.readFile(file, 'utf8');
   const matches = parse(raw);
   const secrets = await fetchSecrets(matches);
 

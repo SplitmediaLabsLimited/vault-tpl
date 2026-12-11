@@ -1,5 +1,5 @@
 module.exports = function parse(content) {
-  const regex = /\(\(\s*vault "(.+):([*.\w]+)@?(\d+)?"\s*\)\)/gm;
+  const regex = /\(\(\s*vault "([^"]+):([*.\w]+)@?(\d+)?"\s*\)\)/gm;
   let m;
   const output = [];
 

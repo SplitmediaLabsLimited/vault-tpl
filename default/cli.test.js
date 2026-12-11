@@ -15,15 +15,15 @@ const CREDENTIALS = {
 let server;
 let workDir;
 
-function run(vaultAddr) {
+function run(vaultAddr, { file = 'secrets.yaml', env = CREDENTIALS } = {}) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
-      [BIN, 'secrets.yaml'],
+      [BIN, file],
       {
         cwd: workDir,
         // Only what the CLI needs, so no real token or .env can be picked up
-        env: { PATH: process.env.PATH, HOME: workDir, VAULT_ADDR: vaultAddr, ...CREDENTIALS },
+        env: { PATH: process.env.PATH, HOME: workDir, VAULT_ADDR: vaultAddr, ...env },
       },
       (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr })
     );
@@ -39,9 +39,11 @@ function expectNoCredentials(output) {
 beforeAll(async () => {
   workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-tpl-cli-'));
   fs.writeFileSync(path.join(workDir, 'secrets.yaml'), 'KEY: (( vault "app/db:PASSWORD@1" ))\n');
+  fs.writeFileSync(path.join(workDir, 'secrets.env'), 'KEY=(( vault "app/db:PASSWORD@1" ))\nOTHER=plain\n');
 
   server = http.createServer((req, res) => {
-    const status = { '/500': 500, '/404': 404, '/403': 403 }[req.url.split('/v1/')[0]] || 200;
+    // An optional /<status> prefix before /v1/ picks the response; any other path is a 404
+    const status = { '': 200, '/500': 500, '/404': 404, '/403': 403 }[req.url.split('/v1/')[0]] || 404;
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(status === 200 ? { data: { data: { PASSWORD: 'hunter2' } } } : { errors: [] }));
   });
@@ -62,6 +64,28 @@ test('renders a secret', async () => {
 
   expect(result.code).toBe(0);
   expect(result.stdout).toBe('KEY: hunter2\n\n');
+});
+
+test('renders a file that is not YAML as text', async () => {
+  const result = await run(vaultAddr(), { file: 'secrets.env' });
+
+  expect(result.code).toBe(0);
+  expect(result.stdout).toBe('KEY=hunter2\nOTHER=plain\n\n');
+});
+
+test('accepts a VAULT_ADDR with a trailing slash', async () => {
+  const result = await run(`${vaultAddr()}/`);
+
+  expect(result.code).toBe(0);
+  expect(result.stdout).toBe('KEY: hunter2\n\n');
+});
+
+test('explains a missing token on stderr', async () => {
+  const result = await run(vaultAddr(), { env: {} });
+
+  expect(result.code).toBe(1);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('VAULT_TOKEN is not set in the environment');
 });
 
 test.each([
